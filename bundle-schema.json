@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.aegis-isnad.dev/schema/bundle/v1.1/bundle-schema.json",
+  "title": "Aegis-Isnad AttestationBundle",
+  "description": "Illustrative JSON Schema for Aegis-Isnad (Molt-Audit Protocol) Attestation Bundle v1.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "subject",
+    "predicateType",
+    "predicate",
+    "signatures"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "aegis-isnad/v1.1"
+    },
+    "kind": {
+      "const": "AttestationBundle"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleId", "issuedAt", "issuer"],
+      "properties": {
+        "bundleId": { "type": "string", "minLength": 1 },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+        "issuer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "uri": { "type": "string" }
+          }
+        }
+      }
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "digest"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0 },
+        "digest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alg", "value"],
+          "properties": {
+            "alg": { "type": "string", "minLength": 1 },
+            "value": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "predicateType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provenance", "semantics", "policy"],
+      "properties": {
+        "provenance": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "buildType": { "type": "string" },
+            "builder": { "type": "object" },
+            "sources": { "type": "array", "items": { "type": "object" } },
+            "materials": { "type": "array", "items": { "type": "object" } }
+          }
+        },
+        "semantics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class", "declaredPurpose"],
+          "properties": {
+            "class": {
+              "type": "string",
+              "enum": ["service", "library", "dataset", "model", "pipeline", "content", "unknown"]
+            },
+            "declaredPurpose": { "type": "string", "minLength": 1 },
+            "capabilities": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "network": { "type": "string" },
+                "exec": { "type": "boolean" },
+                "gpu": { "type": "boolean" }
+              }
+            },
+            "risk": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "tier": { "type": "string" },
+                "notes": { "type": "string" }
+              }
+            }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["runtime", "mounts", "filesystem"],
+          "properties": {
+            "runtime": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["engine", "enforcement"],
+              "properties": {
+                "engine": { "type": "string" },
+                "enforcement": { "type": "string", "enum": ["must", "should", "may"] }
+              }
+            },
+            "mounts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "rules"],
+              "properties": {
+                "mode": { "type": "string", "enum": ["allowlist", "denylist"] },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["source", "target", "type", "readonly"],
+                    "properties": {
+                      "source": { "type": "string", "minLength": 1 },
+                      "target": { "type": "string", "minLength": 1 },
+                      "type": { "type": "string", "enum": ["bind", "tmpfs", "volume"] },
+                      "readonly": { "type": "boolean" },
+                      "required": { "type": "boolean" },
+                      "uid": { "type": "integer", "minimum": 0 },
+                      "gid": { "type": "integer", "minimum": 0 },
+                      "mode": { "type": "integer", "minimum": 0 }
+                    }
+                  }
+                }
+              }
+            },
+            "filesystem": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["read", "write", "deny"],
+              "properties": {
+                "read": { "type": "array", "items": { "type": "string" } },
+                "write": { "type": "array", "items": { "type": "string" } },
+                "deny": { "type": "array", "items": { "type": "string" } }
+              }
+            },
+            "network": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "semanticQuarantine": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "type": "string", "enum": ["clear", "quarantined", "rejected"] },
+            "reason": { "type": "string" },
+            "classifier": { "type": "object" },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true,
+                "required": ["id", "severity", "summary"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+                  "summary": { "type": "string" },
+                  "evidence": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["alg", "keyId", "sig"],
+        "properties": {
+          "alg": { "type": "string", "minLength": 1 },
+          "keyId": { "type": "string", "minLength": 1 },
+          "sig": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
